@@ -10,7 +10,11 @@
 
 ## Gallery (title — description)
 
-(to make from in-game screenshots)
+1. `images/fnp_1.png` — **Free Nameplates** — Nameplates you can read at a glance, in the Free suite's look.
+2. `images/fnp_2.png` — **Threat at a glance** — In a group the bars tell you who the mob is after, whether you tank or not.
+3. `images/fnp_3.png` — **See the cast, stop the cast** — Spell icon and name under the bar; grey when it cannot be interrupted.
+
+The slides have dashed frames waiting for screenshots: see `curseforge/shots/README.md`, then run `python3 curseforge/build_gallery.py` from the repo root.
 
 ---
 

@@ -1,0 +1,10 @@
+{ "addon": "FreeNameplates", "name": "Free Nameplates", "prefix": "fnp", "slides": [
+  { "text": "Nameplates you can read at a glance, in the Free suite's look.",
+    "bullets": ["Class and reaction colours", "Cast bar with icon", "A clear **target**", "Threat colours in a group"],
+    "shots": [ { "id": "hero", "what": "A pack of mobs with their plates, one of them targeted", "tag": "Your target stands out" } ] },
+  { "title": "Threat at a glance", "text": "In a group the bars tell you who the mob is after, whether you tank or not.",
+    "bullets": ["Orange: about to pull · red: it attacks you", "Tank: green held · orange slipping · red lost"],
+    "shots": [ { "id": "threat", "what": "Plates in a dungeon pull showing threat colours", "tag": "Threat colours" } ] },
+  { "title": "See the cast, stop the cast", "text": "Spell icon and name under the bar; grey when it cannot be interrupted.",
+    "bullets": ["Health percent and level on every plate", "Raid icons"],
+    "shots": [ { "id": "cast", "what": "A plate with a cast bar running", "tag": "Cast bar" } ] } ] }
