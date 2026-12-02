@@ -55,6 +55,8 @@ local function StyleButton(button, size, showDuration)
         local tf = CreateFrame("Frame", nil, button)
         tf:SetAllPoints(); tf:SetFrameLevel(cd:GetFrameLevel() + 1)
         local count = tf:CreateFontString(nil, "OVERLAY")
+        -- a font before the game gets the string: it writes the stack count into it at once ("Font not set")
+        count:SetFont("Fonts\\ARIALN.TTF", 9, "OUTLINE")
         count:SetPoint("BOTTOMRIGHT", 1, 1)
         button.fnpCount = count
         if button.SetIcon then button:SetIcon(icon) end

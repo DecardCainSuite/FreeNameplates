@@ -1,5 +1,6 @@
 ## Free Nameplates 0.3.0
 
+- Fix: "FontString:SetText(): Font not set" when the debuff icons were first made.
 - **Live preview** in the options: four sample plates (your target casting, a mob in execute range, an enemy player, a mob with threat colours) show every change at once.
 - **Your debuffs** on the plates (or all debuffs): above the name or under the bars, size, how many, time left. Filled by the game's Aura Containers.
 - **Look**: bar texture, font and outline (SharedMedia too), border size, background opacity, target glow, highlight under the mouse.
