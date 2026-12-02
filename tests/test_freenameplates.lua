@@ -47,3 +47,46 @@ local set = ns.NameSet(" Defias Pillager, van Cleef ,,")
 eq("name set", set["defias pillager"] and set["van cleef"], true)
 eq("execute in", ns.InExecute(15, 20), true); eq("execute out", ns.InExecute(25, 20), false); eq("execute off", ns.InExecute(5, 0), false)
 io.write(string.format("0.2: %d passed, %d failed\n", pass, fail))
+
+-- 0.3: look, texts, debuffs, preview
+pass, fail = 0, 0
+eq("hp percent", ns.HealthText("PERCENT", 720, 1000), "72%")
+eq("hp value", ns.HealthText("VALUE", 12345, 20000), "12.3k")
+eq("hp both", ns.HealthText("BOTH", 893, 1240), "893 · 72%")
+eq("hp none", ns.HealthText("NONE", 1, 2), "")
+eq("hp pct only", ns.HealthText("VALUE", nil, nil, 40), "40%")
+eq("trim", ns.Trim("Defias Pillager", 6), "Defias…")
+eq("trim off", ns.Trim("Defias", 0), "Defias")
+eq("trim utf8", ns.Trim("Élodie", 3), "Élo…")
+eq("filter mine", ns.DebuffFilter("mine"), "HARMFUL|PLAYER")
+eq("filter all", ns.DebuffFilter("all"), "HARMFUL")
+local pt, rel, x, y = ns.DebuffAnchor("ABOVE", true, 11, true, 10, 3, 1)
+eq("debuffs above name", pt .. rel .. y, "BOTTOMLEFTTOPLEFT18")
+pt, rel, x, y = ns.DebuffAnchor("BELOW", true, 11, true, 10, 3, 1)
+eq("debuffs under cast", pt .. y, "TOPLEFT-18")
+eq("cast timer", ns.CastTimer(1000, 3000, 1.6), "1.4")
+-- a profile from 0.2 gets every new key
+local old = ns.Prepare({ width = 150, healthText = false })
+eq("old keeps width", old.width, 150)
+eq("old gets debuffs", old.debuffs, true)
+eq("old gets colours", old.colours.hostile[1], 0.85)
+-- world plate with the new settings
+local p = ns.P(); p.healthFormat = "BOTH"; p.nameMax = 4; p.debuffWho = "all"
+UnitHealth = function() return 500 end
+FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+local f2 = ns.PlateFor("nameplate1")
+eq("both format", f2 and f2.pct._text, "500 · 50%")
+eq("name trimmed", f2 and f2.name._text, "Defi…")
+eq("level text", f2 and f2.level._text, "18")
+FIRE("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+-- options with the preview
+ns.Toggle()
+local fakes = 0
+for _, fr in ipairs(ALLFRAMES) do if fr.fake then fakes = fakes + 1 end end
+eq("preview plates", fakes, 4)
+for _, fr in ipairs(ALLFRAMES) do if fr.fake then ns.Style(fr); ns.PaintFake(fr) end end
+for _, fr in ipairs(ALLFRAMES) do if fr.fake and fr.sample.name == "Defias Pillager" then eq("fake name", fr.name._text, "Defi…") end end
+p.debuffPos = "BELOW"; p.namePos = "INSIDE"; p.castBar = false; ns.Changed()
+eq("no error after options", #(FreeNameplatesDB.errors or {}), 0)
+for _, e in ipairs(FreeNameplatesDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+io.write(string.format("0.3: %d passed, %d failed\n", pass, fail))

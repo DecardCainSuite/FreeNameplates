@@ -9,11 +9,15 @@
 --     left to the game;
 --   * health goes straight into the status bar (SetMinMaxValues / SetValue accept the game's secret values, so the
 --     bar works even when a number cannot be read); texts use values only when they are readable.
+-- 0.3: every look setting goes through ns.Style (shared with the preview in the options, Preview.lua): the plates
+-- in the options are built and painted by the same code as the ones in the world, from sample data.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
+local LFM = LibStub("LibFreeMedia-1.0", true)
 local C = UI.C
 local WHITE = "Interface\\Buttons\\WHITE8x8"
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 
 local plates = {}        -- [unit] = our plate
 local byNameplate = {}   -- [game nameplate] = our plate (weak)
@@ -25,6 +29,7 @@ local function P() return ns.P() end
 local function Readable(v) return v ~= nil and not ns.IsSecret(v) end
 -- a yes/no from the game that may be secret: secret counts as "no" (testing a secret boolean is an error)
 local function Yes(v) return Readable(v) and v and true or false end
+ns.Readable, ns.Yes = Readable, Yes
 
 -- ------------------------------------------------------------ pure helpers
 -- threat colour from UnitThreatSituation status (0..3) and role; nil = keep the normal colour
@@ -36,11 +41,17 @@ function ns.ThreatColour(status, tank)
     if status == 3 or status == 2 then return 0.9, 0.2, 0.2 elseif status == 1 then return 1, 0.6, 0.2 end
     return nil
 end
--- reaction colour (1-8): hostile red, neutral yellow, friendly green
+-- reaction colour (1-8): hostile, neutral, friendly (the profile's colours when there is one)
 function ns.ReactionColour(r)
+    local cols = ns.GetDB and ns.GetDB() and P().colours
+    local function c(key, dr, dg, db)
+        local v = cols and cols[key]
+        if v then return v[1], v[2], v[3] end
+        return dr, dg, db
+    end
     if not r then return 0.6, 0.6, 0.6 end
-    if r <= 3 then return 0.85, 0.22, 0.2 elseif r == 4 then return 0.9, 0.78, 0.2 end
-    return 0.3, 0.75, 0.35
+    if r <= 3 then return c("hostile", 0.85, 0.22, 0.2) elseif r == 4 then return c("neutral", 0.9, 0.78, 0.2) end
+    return c("friendly", 0.3, 0.75, 0.35)
 end
 
 -- pure: "Defias Pillager, Van Cleef" -> set of lower-case names
@@ -60,61 +71,171 @@ function ns.InExecute(pct, limit)
     return limit and limit > 0 and pct and pct <= limit or false
 end
 
+-- pure: at most n letters (UTF-8 safe); n = 0 or nil = whole name
+function ns.Trim(s, n)
+    if not s or not n or n <= 0 then return s end
+    local count, cut = 0, nil
+    for pos in s:gmatch("()[^\128-\191]") do
+        count = count + 1
+        if count > n then cut = pos; break end
+    end
+    return cut and (s:sub(1, cut - 1) .. "…") or s
+end
+
+-- pure: 12345 -> "12.3k", 1234567 -> "1.2M"
+function ns.Short(v)
+    if not v then return "" end
+    if v >= 1e6 then return string.format("%.1fM", v / 1e6) end
+    if v >= 1e4 then return string.format("%.1fk", v / 1e3) end
+    return tostring(math.floor(v + 0.5))
+end
+
+-- pure: health text from readable numbers (hp, max) or a percent; fmt = PERCENT | VALUE | BOTH | NONE
+function ns.HealthText(fmt, hp, max, pct)
+    if fmt == "NONE" then return "" end
+    if not pct and hp and max and max > 0 then pct = hp / max * 100 end
+    local p = pct and string.format("%d%%", math.floor(pct + 0.5)) or nil
+    local v = hp and ns.Short(hp) or nil
+    if fmt == "VALUE" then return v or p or "" end
+    if fmt == "BOTH" then
+        if v and p then return v .. " · " .. p end
+        return v or p or ""
+    end
+    return p or ""
+end
+
 local function IsTank()
     local role = P().role
     if role == "TANK" then return true elseif role == "DPS" then return false end
     return UnitGroupRolesAssigned and UnitGroupRolesAssigned("player") == "TANK"
 end
 
+local function Font(fs, size)
+    local p = P()
+    if LFM then LFM:SetFont(fs, p.font or "ARIALN", size, LFM:Flags(p.outline or "OUTLINE"))
+    else UI.SetFont(fs, size, "OUTLINE") end
+end
+local function Texture() return (LFM and LFM:TexturePath(P().texture or "flat", WHITE)) or WHITE end
+
 -- ------------------------------------------------------------ building a plate
-local function Build()
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetFrameStrata("BACKGROUND")
+-- parent: UIParent (world plates, re-parented to the game's nameplate) or the preview panel
+function ns.NewPlate(parent)
+    local f = CreateFrame("Frame", nil, parent or UIParent)
+    f:SetFrameStrata(parent and parent ~= UIParent and parent:GetFrameStrata() or "BACKGROUND")
+    f.glow = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    f.glow:SetTexture(MEDIA .. "shadow")
+    f.glow:SetPoint("TOPLEFT", -10, 10); f.glow:SetPoint("BOTTOMRIGHT", 10, -10)
+    f.glow:Hide()
     f.health = CreateFrame("StatusBar", nil, f)
     f.health:SetStatusBarTexture(WHITE)
     f.health:SetAllPoints()
     f.bg = f.health:CreateTexture(nil, "BACKGROUND"); f.bg:SetAllPoints(); f.bg:SetColorTexture(0.06, 0.06, 0.07, 0.85)
+    f.hl = f.health:CreateTexture(nil, "OVERLAY", nil, 1); f.hl:SetAllPoints(); f.hl:SetColorTexture(1, 1, 1, 0.14); f.hl:Hide()
     f.border = CreateFrame("Frame", nil, f)
-    f.border:SetPoint("TOPLEFT", -1, 1); f.border:SetPoint("BOTTOMRIGHT", 1, -1)
-    local function edge(p1, p2, w, h)
+    local function edge()
         local t = f.border:CreateTexture(nil, "OVERLAY"); t:SetColorTexture(0, 0, 0, 1)
-        t:SetPoint(p1); t:SetPoint(p2); if w then t:SetWidth(w) else t:SetHeight(h) end
         return t
     end
-    f.edges = { edge("TOPLEFT", "TOPRIGHT", nil, 1), edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1), edge("TOPLEFT", "BOTTOMLEFT", 1), edge("TOPRIGHT", "BOTTOMRIGHT", 1) }
-    f.name = f:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 11, "OUTLINE"); f.name:SetPoint("BOTTOM", f, "TOP", 0, 3)
-    f.name:SetWordWrap(false)
-    f.level = f:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.level, 10, "OUTLINE"); f.level:SetPoint("LEFT", f, "RIGHT", 3, 0)
-    f.pct = f.health:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.pct, 9, "OUTLINE"); f.pct:SetPoint("RIGHT", -2, 0)
-    f.raid = f:CreateTexture(nil, "OVERLAY"); f.raid:SetSize(18, 18); f.raid:SetPoint("RIGHT", f, "LEFT", -4, 0)
+    f.edges = { edge(), edge(), edge(), edge() }
+    f.text = CreateFrame("Frame", nil, f)            -- texts above the bar's own layers
+    f.text:SetAllPoints(); f.text:SetFrameLevel(f.health:GetFrameLevel() + 2)
+    f.name = f.text:CreateFontString(nil, "OVERLAY"); f.name:SetWordWrap(false)
+    f.level = f.text:CreateFontString(nil, "OVERLAY")
+    f.pct = f.text:CreateFontString(nil, "OVERLAY")
+    f.raid = f.text:CreateTexture(nil, "OVERLAY")
     f.raid:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons"); f.raid:Hide()
     if ns.BuildCast then ns.BuildCast(f) end
+    if ns.BuildAuras then ns.BuildAuras(f) end
     return f
+end
+
+-- every look setting (size, texture, fonts, places); called when a plate is shown and when a setting changes
+function ns.Style(f)
+    local p = P()
+    local w, h = tonumber(p.width) or 130, tonumber(p.height) or 12
+    f:SetSize(w, h)
+    f.health:SetStatusBarTexture(Texture())
+    f.bg:SetColorTexture(0.06, 0.06, 0.07, tonumber(p.bgAlpha) or 0.85)
+    -- border
+    local bs = tonumber(p.borderSize) or 1
+    local e = f.edges
+    for _, t in ipairs(e) do t:ClearAllPoints(); t:SetShown(bs > 0) end
+    if bs > 0 then
+        e[1]:SetPoint("TOPLEFT", f, "TOPLEFT", -bs, bs); e[1]:SetPoint("TOPRIGHT", f, "TOPRIGHT", bs, bs); e[1]:SetHeight(bs)
+        e[2]:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -bs, -bs); e[2]:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", bs, -bs); e[2]:SetHeight(bs)
+        e[3]:SetPoint("TOPLEFT", f, "TOPLEFT", -bs, 0); e[3]:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -bs, 0); e[3]:SetWidth(bs)
+        e[4]:SetPoint("TOPRIGHT", f, "TOPRIGHT", bs, 0); e[4]:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", bs, 0); e[4]:SetWidth(bs)
+    end
+    f.glow:SetVertexColor(C.accent[1], C.accent[2], C.accent[3], 0.9)
+    -- name
+    Font(f.name, tonumber(p.nameSize) or 11)
+    f.name:ClearAllPoints()
+    if p.namePos == "INSIDE" then
+        f.name:SetPoint("LEFT", f, "LEFT", 3, 0)
+        f.name:SetPoint("RIGHT", f, "RIGHT", -34, 0)
+        f.name:SetJustifyH("LEFT")
+    else
+        f.name:SetPoint("BOTTOM", f, "TOP", 0, 3 + bs)
+        f.name:SetWidth(w + 40)
+        f.name:SetJustifyH("CENTER")
+    end
+    f.name:SetShown(p.name ~= false)
+    -- level
+    Font(f.level, tonumber(p.levelSize) or 10)
+    f.level:ClearAllPoints()
+    if p.levelPos == "NAME" and p.name ~= false and p.namePos ~= "INSIDE" then
+        f.level:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 3 + bs)
+    else
+        f.level:SetPoint("LEFT", f, "RIGHT", 3 + bs, 0)
+    end
+    f.level:SetShown(p.level ~= false)
+    -- health text
+    Font(f.pct, tonumber(p.healthSize) or 9)
+    f.pct:ClearAllPoints()
+    local hp = p.healthPos or "RIGHT"
+    f.pct:SetPoint(hp, f, hp, hp == "LEFT" and 3 or (hp == "RIGHT" and -3 or 0), 0)
+    f.pct:SetShown((p.healthFormat or "PERCENT") ~= "NONE" and p.healthText ~= false)
+    -- raid icon
+    local rs = tonumber(p.raidSize) or 18
+    f.raid:SetSize(rs, rs)
+    f.raid:ClearAllPoints()
+    if p.raidPos == "TOP" then f.raid:SetPoint("BOTTOM", f.name, "TOP", 0, 2)
+    elseif p.raidPos == "RIGHT" then f.raid:SetPoint("LEFT", f, "RIGHT", 22, 0)
+    else f.raid:SetPoint("RIGHT", f, "LEFT", -4 - bs, 0) end
+    if ns.StyleCast then ns.StyleCast(f) end
+    if ns.StyleAuras then ns.StyleAuras(f) end
 end
 
 local function Acquire()
     local f = table.remove(pool)
-    return f or Build()
+    return f or ns.NewPlate(UIParent)
 end
 
--- ------------------------------------------------------------ painting
+-- ------------------------------------------------------------ painting (world plates)
 local function PaintHealth(f)
     local u = f.unit
     local hp, max = UnitHealth(u), UnitHealthMax(u)
     f.health:SetMinMaxValues(0, max or 1)
     f.health:SetValue(hp or 0)
-    if P().healthText then
-        local pct
-        if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-            local ok, v = pcall(UnitHealthPercent, u, true, CurveConstants.ScaleTo100)
-            if ok then pct = v end
+    local fmt = P().healthFormat or "PERCENT"
+    if P().healthText == false then fmt = "NONE" end
+    if fmt == "NONE" then f.pct:SetText(""); return end
+    local pct
+    if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
+        local ok, v = pcall(UnitHealthPercent, u, true, CurveConstants.ScaleTo100)
+        if ok then pct = v end
+    end
+    local hpR = Readable(hp) and hp or nil
+    local maxR = Readable(max) and max or nil
+    if pct ~= nil and not Readable(pct) then
+        -- a secret percent can be shown, not read
+        if fmt == "PERCENT" or not hpR then
+            if not pcall(f.pct.SetFormattedText, f.pct, "%d%%", pct) then f.pct:SetText("") end
+            return
         end
-        if pct == nil and Readable(hp) and Readable(max) and max > 0 then pct = hp / max * 100 end
-        if pct ~= nil then
-            if Readable(pct) then f.pct:SetText(string.format("%d%%", math.floor(pct + 0.5)))
-            elseif not pcall(f.pct.SetFormattedText, f.pct, "%d%%", pct) then f.pct:SetText("") end   -- a secret value can be shown, not read
-        else f.pct:SetText("") end
-    else f.pct:SetText("") end
+        pct = nil
+    end
+    f.pct:SetText(ns.HealthText(fmt, hpR, maxR, pct))
 end
 
 local function PaintColour(f)
@@ -126,7 +247,9 @@ local function PaintColour(f)
         if c then r, g, b = c.r, c.g, c.b end
     end
     if not r then
-        if UnitIsTapDenied and Yes(UnitIsTapDenied(u)) then r, g, b = 0.55, 0.55, 0.55
+        if UnitIsTapDenied and Yes(UnitIsTapDenied(u)) then
+            local t = P().colours and P().colours.tapped or { 0.55, 0.55, 0.55 }
+            r, g, b = t[1], t[2], t[3]
         else r, g, b = ns.ReactionColour(UnitReaction(u, "player")) end
     end
     local name = UnitName(u)
@@ -153,34 +276,63 @@ local function PaintColour(f)
     f.health:SetStatusBarColor(r, g, b)
 end
 
+local ELITE = { elite = true, rareelite = true, worldboss = true }
 local function PaintText(f)
     local u = f.unit
-    f.name:SetText(UnitName(u) or "")       -- the game's own text, shown as it is
-    if P().level then
+    local p = P()
+    local name = UnitName(u)
+    if Readable(name) and name then
+        f.name:SetText(ns.Trim(name, tonumber(p.nameMax) or 0))
+    else
+        f.name:SetText(name or "")       -- the game's own text, shown as it is
+    end
+    local nr, ng, nb = 1, 1, 1
+    if p.nameClass and Yes(UnitIsPlayer(u)) then
+        local _, class = UnitClass(u)
+        local c = Readable(class) and class and RAID_CLASS_COLORS[class]
+        if c then nr, ng, nb = c.r, c.g, c.b end
+    end
+    f.name:SetTextColor(nr, ng, nb)
+    if p.level ~= false then
         local lvl = UnitLevel(u)
         if Readable(lvl) then
             local c = (lvl > 0 and GetQuestDifficultyColor and GetQuestDifficultyColor(lvl)) or { r = 1, g = 0.2, b = 0.2 }
-            f.level:SetText(lvl > 0 and lvl or "??"); f.level:SetTextColor(c.r, c.g, c.b)
+            local plus = ""
+            if p.elite and UnitClassification then
+                local cl = UnitClassification(u)
+                if Readable(cl) and ELITE[cl] then plus = "+" end
+            end
+            f.level:SetText((lvl > 0 and lvl or "??") .. plus); f.level:SetTextColor(c.r, c.g, c.b)
         else f.level:SetText("") end
     else f.level:SetText("") end
     local idx = GetRaidTargetIndex(u)
-    if Readable(idx) and idx and SetRaidTargetIconTexture then SetRaidTargetIconTexture(f.raid, idx); f.raid:Show() else f.raid:Hide() end
+    if p.raidIcon ~= false and Readable(idx) and idx and SetRaidTargetIconTexture then SetRaidTargetIconTexture(f.raid, idx); f.raid:Show() else f.raid:Hide() end
 end
 
-local function PaintTarget(f)
-    local isTarget = Yes(UnitIsUnit(f.unit, "target"))
-    local hasTarget = Yes(UnitExists("target"))
+-- target look (also used by the preview with isTarget / hasTarget given)
+function ns.PaintTargetLook(f, isTarget, hasTarget)
     local p = P()
     f:SetScale(isTarget and (tonumber(p.targetScale) or 1) or 1)
     f:SetAlpha((hasTarget and not isTarget) and (tonumber(p.otherAlpha) or 1) or 1)
+    local accent = isTarget and p.targetBorder ~= false
     for _, e in ipairs(f.edges) do
-        if isTarget then e:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1) else e:SetColorTexture(0, 0, 0, 1) end
+        if accent then e:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1) else e:SetColorTexture(0, 0, 0, 1) end
     end
+    f.glow:SetShown(isTarget and p.targetGlow and true or false)
+end
+local function PaintTarget(f)
+    ns.PaintTargetLook(f, Yes(UnitIsUnit(f.unit, "target")), Yes(UnitExists("target")))
+end
+
+local function PaintMouseover(f)
+    f.hl:SetShown(P().mouseover ~= false and f.unit and Yes(UnitIsUnit(f.unit, "mouseover")) or false)
 end
 
 local function Paint(f)
-    PaintHealth(f); PaintColour(f); PaintText(f); PaintTarget(f)
+    if f.fake then if ns.PaintFake then ns.PaintFake(f) end return end
+    PaintHealth(f); PaintColour(f); PaintText(f); PaintTarget(f); PaintMouseover(f)
     if ns.UpdateCast then ns.UpdateCast(f) end
+    if ns.UpdateAuras then ns.UpdateAuras(f) end
 end
 ns.PaintPlate = Paint
 
@@ -216,7 +368,7 @@ local function Added(unit)
     f.unit, f.nameplate = unit, nameplate
     f:SetParent(nameplate)
     f:ClearAllPoints(); f:SetPoint("CENTER", nameplate, "CENTER", 0, 0)
-    f:SetSize(tonumber(P().width) or 130, tonumber(P().height) or 12)
+    ns.Style(f)
     f:Show()
     plates[unit] = f
     byNameplate[nameplate] = f
@@ -231,6 +383,7 @@ local function Removed(unit)
     if f.nameplate then byNameplate[f.nameplate] = nil; ShowGame(f.nameplate) end
     f:Hide(); f:SetParent(UIParent); f.unit, f.nameplate = nil, nil
     if ns.StopCast then ns.StopCast(f) end
+    if ns.StopAuras then ns.StopAuras(f) end
     pool[#pool + 1] = f
 end
 
@@ -253,10 +406,17 @@ ns.Module("plates", function()
     ns.On("PLAYER_TARGET_CHANGED", function() ns.ForEachPlate(PaintTarget) end)
     ns.On("RAID_TARGET_UPDATE", function() ns.ForEachPlate(PaintText) end)
     ns.On("PLAYER_REGEN_ENABLED", function() ns.ForEachPlate(PaintColour) end)
+    -- mouseover: the event says when a new unit is under the mouse; a light check notices when it leaves
+    ns.On("UPDATE_MOUSEOVER_UNIT", function() ns.ForEachPlate(PaintMouseover) end)
+    if C_Timer and C_Timer.NewTicker then
+        C_Timer.NewTicker(0.2, function()
+            if not Yes(UnitExists("mouseover")) then for _, f in pairs(plates) do if f.hl:IsShown() then f.hl:Hide() end end end
+        end)
+    end
     ns.RebuildImportant()
     ns.OnSetting(function()
         ns.RebuildImportant()
-        for _, f in pairs(plates) do f:SetSize(tonumber(P().width) or 130, tonumber(P().height) or 12); Paint(f) end
+        for _, f in pairs(plates) do ns.Style(f); Paint(f) end
     end)
     -- plates already on screen (a /reload)
     for _, np in ipairs(C_NamePlate.GetNamePlates() or {}) do

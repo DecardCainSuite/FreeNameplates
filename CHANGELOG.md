@@ -1,3 +1,13 @@
+## Free Nameplates 0.3.0
+
+- **Live preview** in the options: four sample plates (your target casting, a mob in execute range, an enemy player, a mob with threat colours) show every change at once.
+- **Your debuffs** on the plates (or all debuffs): above the name or under the bars, size, how many, time left. Filled by the game's Aura Containers.
+- **Look**: bar texture, font and outline (SharedMedia too), border size, background opacity, target glow, highlight under the mouse.
+- **Texts**: name above or inside the bar, size, length, players in class colour; level right of the bar or before the name, "+" on elites; health as percent, value, both or none, with its place and size; raid icon place and size.
+- **Cast bar**: icon, spell name and time left can each be turned off; gap under the health bar; colours for interruptible and locked casts.
+- **Colours** tab: hostile, neutral, friendly, tapped, important mobs, execute range, with a reset button.
+- The options are split into tabs (General, Look, Texts, Cast bar, Debuffs, Colours, Profiles).
+
 ## Free Nameplates 0.2.0
 
 - **Execute range**: under 20% health (your choice, 0 = off) the bar turns yellow, when the game gives the value.
