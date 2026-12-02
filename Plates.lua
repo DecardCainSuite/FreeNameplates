@@ -43,6 +43,23 @@ function ns.ReactionColour(r)
     return 0.3, 0.75, 0.35
 end
 
+-- pure: "Defias Pillager, Van Cleef" -> set of lower-case names
+function ns.NameSet(text)
+    local set = {}
+    for n in (text or ""):gmatch("[^,]+") do
+        n = n:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+        if n ~= "" then set[n] = true end
+    end
+    return set
+end
+local important = {}
+function ns.RebuildImportant() important = ns.NameSet(P().importantMobs) end
+
+-- pure: is the unit in execute range? (pct readable and under the limit)
+function ns.InExecute(pct, limit)
+    return limit and limit > 0 and pct and pct <= limit or false
+end
+
 local function IsTank()
     local role = P().role
     if role == "TANK" then return true elseif role == "DPS" then return false end
@@ -112,11 +129,25 @@ local function PaintColour(f)
         if UnitIsTapDenied and Yes(UnitIsTapDenied(u)) then r, g, b = 0.55, 0.55, 0.55
         else r, g, b = ns.ReactionColour(UnitReaction(u, "player")) end
     end
+    local name = UnitName(u)
+    if Readable(name) and name and important[name:lower()] and not Yes(UnitIsPlayer(u)) then
+        local c = P().importantColour or { 0.7, 0.35, 1 }
+        r, g, b = c[1], c[2], c[3]
+    end
     if P().threatColours and IsInGroup() and Yes(UnitAffectingCombat(u)) and not Yes(UnitIsPlayer(u)) then
         local status = UnitThreatSituation("player", u)
         if Readable(status) then
             local tr, tg, tb = ns.ThreatColour(status, IsTank())
             if tr then r, g, b = tr, tg, tb end
+        end
+    end
+    -- execute range: the health percent, when readable, under the limit
+    local limit = tonumber(P().executeAt) or 0
+    if limit > 0 and not Yes(UnitIsFriend("player", u)) then
+        local hp, max = UnitHealth(u), UnitHealthMax(u)
+        if Readable(hp) and Readable(max) and max > 0 and ns.InExecute(hp / max * 100, limit) then
+            local c = P().executeColour or { 1, 0.85, 0.2 }
+            r, g, b = c[1], c[2], c[3]
         end
     end
     f.health:SetStatusBarColor(r, g, b)
@@ -211,7 +242,7 @@ ns.Module("plates", function()
     ns.On("NAME_PLATE_UNIT_ADDED", function(_, unit) Added(unit) end)
     ns.On("NAME_PLATE_UNIT_REMOVED", function(_, unit) Removed(unit) end)
     local function ForUnit(fn) return function(_, unit) local f = unit and plates[unit]; if f then ns.Safe("paint", fn, f) end end end
-    ns.On("UNIT_HEALTH", ForUnit(PaintHealth))
+    ns.On("UNIT_HEALTH", ForUnit(function(f) PaintHealth(f); if (tonumber(P().executeAt) or 0) > 0 then PaintColour(f) end end))
     ns.On("UNIT_MAXHEALTH", ForUnit(PaintHealth))
     ns.On("UNIT_NAME_UPDATE", ForUnit(PaintText))
     ns.On("UNIT_LEVEL", ForUnit(PaintText))
@@ -222,7 +253,9 @@ ns.Module("plates", function()
     ns.On("PLAYER_TARGET_CHANGED", function() ns.ForEachPlate(PaintTarget) end)
     ns.On("RAID_TARGET_UPDATE", function() ns.ForEachPlate(PaintText) end)
     ns.On("PLAYER_REGEN_ENABLED", function() ns.ForEachPlate(PaintColour) end)
+    ns.RebuildImportant()
     ns.OnSetting(function()
+        ns.RebuildImportant()
         for _, f in pairs(plates) do f:SetSize(tonumber(P().width) or 130, tonumber(P().height) or 12); Paint(f) end
     end)
     -- plates already on screen (a /reload)

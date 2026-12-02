@@ -42,3 +42,8 @@ eq("game plate back", NP.UnitFrame._alpha, 1)
 eq("no runtime error", #(FreeNameplatesDB.errors or {}), 0)
 for _, e in ipairs(FreeNameplatesDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
 io.write(string.format("%d passed, %d failed\n", pass, fail))
+pass, fail = 0, 0
+local set = ns.NameSet(" Defias Pillager, van Cleef ,,")
+eq("name set", set["defias pillager"] and set["van cleef"], true)
+eq("execute in", ns.InExecute(15, 20), true); eq("execute out", ns.InExecute(25, 20), false); eq("execute off", ns.InExecute(5, 0), false)
+io.write(string.format("0.2: %d passed, %d failed\n", pass, fail))

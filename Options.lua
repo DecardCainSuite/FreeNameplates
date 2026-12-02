@@ -5,7 +5,7 @@ local UI = LibStub("LibFreeUI-1.0")
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 
 local kit = UI:New({ name = "FreeNameplatesOptions", title = "Free Nameplates", sub = "Nameplates", addon = ADDON,
-                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 860, h = 560 })
+                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 860, h = 620 })
 kit.o.tabs = { { "main", "Plates" }, { "profiles", "Profiles" } }
 
 local function P() return ns.P() end
@@ -23,6 +23,14 @@ local function Build()
     kit:SliderRow(p, "Target scale", LX, kit:Y(4), COLW, Get("targetScale"), function(v) P().targetScale = v; ns.Changed() end, { lo = 1, hi = 1.6, step = 0.05, min = 0.5, max = 2 })
     kit:SliderRow(p, "Other plates' opacity", LX, kit:Y(5), COLW, Get("otherAlpha"), function(v) P().otherAlpha = v; ns.Changed() end, { lo = 0.2, hi = 1, step = 0.05, min = 0, max = 1 })
     kit:SwitchRow(p, "Friendly players too", LX, kit:Y(6), COLW, Get("friendlyPlayers"), Set("friendlyPlayers"))
+    kit:SliderRow(p, "Execute range (%, 0 = off)", LX, kit:Y(7), COLW, Get("executeAt"), function(v) P().executeAt = math.floor(v); ns.Changed() end, { lo = 0, hi = 40, step = 5, min = 0, max = 100 })
+    kit:Label(p, "Important mobs", LX, kit:Y(8) - 5)
+    local box = kit:InputBox(p, COLW - 130)
+    box:SetPoint("TOPLEFT", LX + 130, kit:Y(8)); kit:Flow(box, "TOPLEFT", LX + 130, kit:Y(8), COLW - 130)
+    box:SetScript("OnEnterPressed", function(self) P().importantMobs = self:GetText() or ""; self:ClearFocus(); ns.Changed() end)
+    box:SetScript("OnEditFocusLost", function(self) P().importantMobs = self:GetText() or ""; ns.Changed() end)
+    kit:OnRefresh(function() if not box:HasFocus() then box:SetText(P().importantMobs or "") end end)
+    kit:Hint(p, "Names separated by commas (e.g. Defias Pillager, Shaman): those plates turn purple, whatever the threat.", LX, kit:Y(9) + 4, COLW)
     kit:Caption(p, "Content", RX, 0)
     kit:SwitchRow(p, "Health percent", RX, kit:Y(1), COLW, Get("healthText"), Set("healthText"))
     kit:SwitchRow(p, "Level", RX, kit:Y(2), COLW, Get("level"), Set("level"))

@@ -3,7 +3,7 @@
 ## Notes: Clean nameplates: health in class or reaction colour (or threat colour), name, level, health percent, cast bar, raid icon, a clear target. /fnp
 ## Category: Combat
 ## Author: DecardCain
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\AddOns\FreeNameplates\Media\icon
 ## OptionalDeps: FreeHub, LibSharedMedia-3.0, SharedMediaAdditionalFonts
 ## SavedVariables: FreeNameplatesDB

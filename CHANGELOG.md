@@ -1,3 +1,8 @@
+## Free Nameplates 0.2.0
+
+- **Execute range**: under 20% health (your choice, 0 = off) the bar turns yellow, when the game gives the value.
+- **Important mobs**: write their names (comma separated) and their plates turn purple, whatever the threat: healers, casters to interrupt, the mob to kill first.
+
 ## Free Nameplates 0.1.0
 
 First version.
