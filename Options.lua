@@ -208,6 +208,10 @@ local function Build()
         function() return PM() and PM():Current() end, function(v) if PM() then PM():Set(v); ns.Changed(); kit:Refresh() end end)
     kit:Dropdown(pp, "Copy settings", LX, Y(2), COLW, function() return items(true) end,
         function() return "from another profile..." end, function(v) if PM() then PM():CopyFrom(v); ns.Changed(); kit:Refresh() end end)
+    kit:Caption(pp, "Ready-made look", RX, 0)
+    local look = kit:Button(pp, "Apply the Free UI look", 200, false, function() ns.ApplyPreset("freeui"); kit:Refresh() end)
+    look:SetPoint("TOPLEFT", RX, Y(1)); kit:Flow(look, "TOPLEFT", RX, Y(1))
+    kit:Hint(pp, "Thin dark bars, name above in class colour, health in percent, your debuffs above. Written over this profile: make a new profile first to keep yours.", RX, Y(2), COLW)
 end
 
 ns.OnSetting(function() if preview and preview:IsVisible() then preview:Refresh() end end)

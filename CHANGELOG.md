@@ -1,5 +1,7 @@
 ## Free Nameplates 0.3.0
 
+- Profiles: a character whose realm the game never gives (seen on this server) keeps its own profile; the Free UI layout could land on a profile shared by such characters.
+- **Free UI look**: a ready-made look (Profiles tab, or `/fnp preset freeui`), also used by the Free UI addon on a profile of its own.
 - Fix: "FontString:SetText(): Font not set" when the debuff icons were first made.
 - **Live preview** in the options: four sample plates (your target casting, a mob in execute range, an enemy player, a mob with threat colours) show every change at once.
 - **Your debuffs** on the plates (or all debuffs): above the name or under the bars, size, how many, time left. Filled by the game's Aura Containers.

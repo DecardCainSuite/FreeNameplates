@@ -90,3 +90,14 @@ p.debuffPos = "BELOW"; p.namePos = "INSIDE"; p.castBar = false; ns.Changed()
 eq("no error after options", #(FreeNameplatesDB.errors or {}), 0)
 for _, e in ipairs(FreeNameplatesDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
 io.write(string.format("0.3: %d passed, %d failed\n", pass, fail))
+
+-- Free UI look (0.3)
+do
+    local ok0, bad0 = pass, fail
+    local L = LibStub("LibFreeLayout-1.0")
+    L:ApplyLayout({}, {})
+    eq("freeui: profile", ns.profiles and ns.profiles:Current(), "Free UI")
+    eq("freeui: width", ns.P().width, 150)
+    eq("freeui: font", ns.P().font, "PTSANS")
+    io.write(string.format("freeui: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
