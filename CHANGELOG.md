@@ -1,5 +1,6 @@
 ## Free Nameplates 0.3.0
 
+- **Options window**: a side list of short pages (Plates, Texts, Parts, Profiles) above the live preview; one column, every control aligned, colour swatches in the same column.
 - Profiles: a character whose realm the game never gives (seen on this server) keeps its own profile; the Free UI layout could land on a profile shared by such characters.
 - **Free UI look**: a ready-made look (Profiles tab, or `/fnp preset freeui`), also used by the Free UI addon on a profile of its own.
 - Fix: "FontString:SetText(): Font not set" when the debuff icons were first made.
