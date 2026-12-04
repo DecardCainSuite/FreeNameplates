@@ -1,3 +1,7 @@
+## Free Nameplates 0.3.2
+
+- Shared library LibFreeLayout 3 (one switch for every Free addon's move mode).
+
 ## Free Nameplates 0.3.1
 
 - Fix: a white bar on some plates, with the game's own plate showing in front of or behind it. When the game locked one of its debuff buttons, the plate stopped half-built; it is now always recorded, the game's plate hidden, then styled and painted.
