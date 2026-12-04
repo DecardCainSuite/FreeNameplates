@@ -2,6 +2,11 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Nameplates 0.3.1
+
+- Fix: a white bar on some plates, with the game's own plate showing in front of or behind it. When the game locked one of its debuff buttons, the plate stopped half-built; it is now always recorded, the game's plate hidden, then styled and painted.
+- Plates now sit just above the game's plate in its own layer.
+
 ## Free Nameplates 0.3.0
 
 - **Options window**: a side list of short pages (Plates, Texts, Parts, Profiles) above the live preview; one column, every control aligned, colour swatches in the same column.
