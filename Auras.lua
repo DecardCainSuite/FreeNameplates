@@ -80,7 +80,10 @@ end
 
 local function Container(f)
     if f.fake or not USE then return nil end
-    if f.debuffCt then return f.debuffCt end
+    if f.debuffCt then
+        if f.debuffCt.IsForbidden and f.debuffCt:IsForbidden() then return nil end   -- locked by the game
+        return f.debuffCt
+    end
     local ok, ct = pcall(CreateFrame, "AuraContainer", nil, f.debuffs, "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
     if not ok or not ct then return nil end
     ct:SetAllPoints(f.debuffs)
@@ -154,19 +157,25 @@ function ns.StyleAuras(f)
     else
         local ok = pcall(ct.AddAuraGroup, ct, GROUP, filter, {
             initializeFrame = function(button)
+                if button.IsForbidden and button:IsForbidden() then return end
                 ct.fnpButtons[button] = true
-                StyleButton(button, ct.fnpSize, ct.fnpDuration)
+                ns.Safe("aura button", StyleButton, button, ct.fnpSize, ct.fnpDuration)
             end,
             maxFrameCount = max, sortMethod = sortM, sortDirection = sortD, layout = layout,
         })
         ct.fnpKnown = ok
     end
-    for button in pairs(ct.fnpButtons) do StyleButton(button, size, ct.fnpDuration) end
+    -- 0.3.1: the game may lock (forbid) its own buttons after a while: those are left alone (SetSize on one is an
+    -- error, and in 0.3.0 that error stopped the whole plate)
+    for button in pairs(ct.fnpButtons) do
+        if button.IsForbidden and button:IsForbidden() then ct.fnpButtons[button] = nil
+        else ns.Safe("aura button", StyleButton, button, size, ct.fnpDuration) end
+    end
 end
 
 function ns.UpdateAuras(f)
     if f.fake then return end
-    local ct = f.debuffCt or Container(f)
+    local ct = Container(f)
     if not ct then return end
     if P().debuffs == false or not f.unit then ct:Hide(); return end
     -- unit first, then shown: the container only builds its groups while it is shown

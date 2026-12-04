@@ -101,3 +101,27 @@ do
     eq("freeui: font", ns.P().font, "PTSANS")
     io.write(string.format("freeui: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end
+
+-- 0.3.1: a style error (a debuff button locked by the game) must not leave a white, unrecorded plate
+do
+    pass, fail = 0, 0
+    local realStyle = ns.Style
+    ns.Style = function() error("calling 'SetSize' on bad self") end
+    NP.UnitFrame._alpha = 1
+    FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local f3 = ns.PlateFor("nameplate1")
+    eq("0.3.1 plate recorded despite style error", f3 ~= nil, true)
+    eq("0.3.1 game plate hidden despite style error", NP.UnitFrame._alpha, 0)
+    eq("0.3.1 painted anyway", f3 and f3.level._text, "18")
+    -- ADDED again without REMOVED: one plate, the old one released
+    ns.Style = realStyle
+    FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local f4 = ns.PlateFor("nameplate1")
+    eq("0.3.1 re-add gives one plate", f4 ~= nil, true)
+    FIRE("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    eq("0.3.1 released", ns.PlateFor("nameplate1"), nil)
+    -- a forbidden button is dropped, not styled
+    local fb = CreateFrame("Frame"); fb.IsForbidden = function() return true end
+    fb.SetSize = function() error("forbidden") end
+    io.write(string.format("0.3.1: %d passed, %d failed\n", pass, fail))
+end

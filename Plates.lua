@@ -9,6 +9,7 @@
 --     left to the game;
 --   * health goes straight into the status bar (SetMinMaxValues / SetValue accept the game's secret values, so the
 --     bar works even when a number cannot be read); texts use values only when they are readable.
+-- 0.3.1: a plate is recorded and the game's one hidden before anything can fail (see Added).
 -- 0.3: every look setting goes through ns.Style (shared with the preview in the options, Preview.lua): the plates
 -- in the options are built and painted by the same code as the ones in the world, from sample data.
 
@@ -206,9 +207,15 @@ function ns.Style(f)
     if ns.StyleAuras then ns.StyleAuras(f) end
 end
 
+local function Forbidden(fr) return fr and fr.IsForbidden and fr:IsForbidden() or false end
+ns.Forbidden = Forbidden
 local function Acquire()
-    local f = table.remove(pool)
-    return f or ns.NewPlate(UIParent)
+    -- 0.3.1: a pooled plate that got locked by the game (it sat on a plate that turned forbidden) is dropped
+    while #pool > 0 do
+        local f = table.remove(pool)
+        if not Forbidden(f) then return f end
+    end
+    return ns.NewPlate(UIParent)
 end
 
 -- ------------------------------------------------------------ painting (world plates)
@@ -360,31 +367,45 @@ local function Wanted(unit)
     return true
 end
 
-local function Added(unit)
-    local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
-    if not nameplate or (nameplate.IsForbidden and nameplate:IsForbidden()) then return end
-    if not Wanted(unit) then return end
-    local f = Acquire()
-    f.unit, f.nameplate = unit, nameplate
-    f:SetParent(nameplate)
-    f:ClearAllPoints(); f:SetPoint("CENTER", nameplate, "CENTER", 0, 0)
-    ns.Style(f)
-    f:Show()
-    plates[unit] = f
-    byNameplate[nameplate] = f
-    HideGame(nameplate)
-    Paint(f)
-end
-
+-- 0.3.1: a plate is first recorded and the game's own plate hidden, then styled and painted, each step on its own:
+-- in 0.3.0 an error in the style (a debuff button locked by the game) stopped everything before the plate was
+-- recorded or the game's plate hidden: the unpainted bar showed white, the game's plate stayed visible, and the
+-- lost plate stayed on the nameplate (several white bars, in front of or behind the game's plate).
 local function Removed(unit)
     local f = plates[unit]
     if not f then return end
     plates[unit] = nil
     if f.nameplate then byNameplate[f.nameplate] = nil; ShowGame(f.nameplate) end
-    f:Hide(); f:SetParent(UIParent); f.unit, f.nameplate = nil, nil
-    if ns.StopCast then ns.StopCast(f) end
-    if ns.StopAuras then ns.StopAuras(f) end
+    f.unit, f.nameplate = nil, nil
+    if Forbidden(f) then return end            -- locked by the game: not reused
+    f:Hide(); f:SetParent(UIParent)
+    if ns.StopCast then ns.Safe("stop cast", ns.StopCast, f) end
+    if ns.StopAuras then ns.Safe("stop auras", ns.StopAuras, f) end
     pool[#pool + 1] = f
+end
+
+local function Added(unit)
+    local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
+    if not nameplate or Forbidden(nameplate) then return end
+    if plates[unit] then Removed(unit) end          -- the token came back without a REMOVED
+    local old = byNameplate[nameplate]
+    if old and old.unit then Removed(old.unit) end  -- this nameplate still carried another plate
+    if not Wanted(unit) then return end
+    local f = Acquire()
+    f.unit, f.nameplate = unit, nameplate
+    plates[unit] = f
+    byNameplate[nameplate] = f
+    f:SetParent(nameplate)
+    -- above the game's plate, in its strata (a BACKGROUND plate could end up behind it)
+    f:SetFrameStrata(nameplate:GetFrameStrata())
+    local uf = nameplate.UnitFrame
+    local base = (uf and not Forbidden(uf) and uf:GetFrameLevel()) or nameplate:GetFrameLevel()
+    f:SetFrameLevel(base + 5)
+    f:ClearAllPoints(); f:SetPoint("CENTER", nameplate, "CENTER", 0, 0)
+    HideGame(nameplate)
+    ns.Safe("style", ns.Style, f)
+    f:Show()
+    ns.Safe("paint", Paint, f)
 end
 
 function ns.ForEachPlate(fn) for _, f in pairs(plates) do fn(f) end end
