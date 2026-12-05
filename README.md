@@ -1,7 +1,7 @@
 <p align="center"><img src="curseforge/images/FreeNameplates-logo-400.png" width="120" alt="Free Nameplates logo"></p>
 <h1 align="center">Free Nameplates</h1>
 <p align="center">Clean nameplates: class or reaction colours, threat colours in a group, name, level, health percent, cast bar, raid icon and a clear target.</p>
-<p align="center">version <b>0.3.1</b> · WoW Forever (1.60.1) · <code>/fnp</code></p>
+<p align="center">version <b>0.3.2</b> · WoW Forever (1.60.1) · <code>/fnp</code></p>
 
 
 Nameplates you can read at a glance, in the Free suite's look.
