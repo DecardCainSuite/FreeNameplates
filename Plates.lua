@@ -27,7 +27,7 @@ local pool = {}
 local hiddenHooked = setmetatable({}, { __mode = "k" })
 
 local function P() return ns.P() end
-local function Readable(v) return v ~= nil and not ns.IsSecret(v) end
+local function Readable(v) return not ns.IsSecret(v) and v ~= nil end   -- secret test before the nil compare
 -- a yes/no from the game that may be secret: secret counts as "no" (testing a secret boolean is an error)
 local function Yes(v) return Readable(v) and v and true or false end
 ns.Readable, ns.Yes = Readable, Yes
@@ -291,7 +291,7 @@ local function PaintText(f)
     if Readable(name) and name then
         f.name:SetText(ns.Trim(name, tonumber(p.nameMax) or 0))
     else
-        f.name:SetText(name or "")       -- the game's own text, shown as it is
+        f.name:SetText(name)       -- the game's own text, shown as it is (no "or" on a possibly hidden value)
     end
     local nr, ng, nb = 1, 1, 1
     if p.nameClass and Yes(UnitIsPlayer(u)) then

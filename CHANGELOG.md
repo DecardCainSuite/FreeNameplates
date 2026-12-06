@@ -1,3 +1,9 @@
+## Free Nameplates 0.3.3
+
+- **Cast bars end on time**: a finished, failed or interrupted cast now clears its bar at once (it could stay up a moment, as the game still reported the ending cast); a failed second attempt no longer clears a cast that is still running.
+- **Hidden values**: names and cast details the game hides in combat are tested before anything else, so they show as the game gives them.
+- **Lighter cast timer**: its text is only redrawn when the shown time changes.
+
 ## Free Nameplates 0.3.2
 
 - **Profiles under your full name**: names have a space on this server and the game gave the first name only, so two characters with the same first name (Decard Exe, Decard Cainn) shared their profile. Each character is now known by its full name and takes over the profile it had (its own copy when it was its old personal profile).

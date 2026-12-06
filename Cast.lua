@@ -8,7 +8,7 @@ local UI = LibStub("LibFreeUI-1.0")
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local LFM = LibStub("LibFreeMedia-1.0", true)
 
-local function Readable(v) return v ~= nil and not ns.IsSecret(v) end
+local function Readable(v) return not ns.IsSecret(v) and v ~= nil end   -- secret test before the nil compare
 
 -- pure: progress 0..1 of a cast from start/end (ms) at time now (s); channel = runs backwards
 function ns.CastProgress(startMS, endMS, now, channel)
@@ -32,13 +32,19 @@ function ns.BuildCast(f)
         local now = GetTime()
         if not self.startMS then
             -- the game drives the bar (SetTimerDuration): only the timer text is ours, when the end time is readable
-            if self.tEnd and self.showTimer then self.timer:SetText(ns.CastTimer(0, self.tEnd, now)) end
+            if self.tEnd and self.showTimer then
+                local t = ns.CastTimer(0, self.tEnd, now)
+                if t ~= self.lastT then self.lastT = t; self.timer:SetText(t) end   -- text only when it changes
+            end
             return
         end
         local p = ns.CastProgress(self.startMS, self.endMS, now, self.channel)
         if p then
             self:SetValue(p)
-            if self.showTimer then self.timer:SetText(ns.CastTimer(self.startMS, self.endMS, now, self.channel)) end
+            if self.showTimer then
+                local t = ns.CastTimer(self.startMS, self.endMS, now, self.channel)
+                if t ~= self.lastT then self.lastT = t; self.timer:SetText(t) end
+            end
         else self:Hide() end
     end)
     c:SetMinMaxValues(0, 1)
@@ -84,7 +90,7 @@ local function CastColour(locked)
 end
 ns.CastColour = CastColour
 
-function ns.StopCast(f) if f.cast then f.cast.startMS = nil; f.cast.tEnd = nil; f.cast.timer:SetText(""); f.cast:Hide() end end
+function ns.StopCast(f) if f.cast then f.cast.startMS = nil; f.cast.tEnd = nil; f.cast.castGUID = nil; f.cast.lastT = nil; f.cast.timer:SetText(""); f.cast:Hide() end end
 
 function ns.UpdateCast(f)
     local c = f.cast
@@ -123,8 +129,23 @@ function ns.UpdateCast(f)
     end
 end
 
+-- 0.3.3: a stop / fail / interrupt ends the bar directly (re-reading the cast info at that moment can still
+-- return the ending cast and keep the bar up); a fail of another attempt does not end the running cast
+local STOPS = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_INTERRUPTED = true }
 ns.Module("cast", function()
-    local function On(_, unit) local f = unit and ns.PlateFor(unit); if f then ns.Safe("cast", ns.UpdateCast, f) end end
+    local function On(event, unit, castGUID)
+        local f = unit and ns.PlateFor(unit)
+        if not f then return end
+        local c = f.cast
+        if c and event == "UNIT_SPELLCAST_CHANNEL_STOP" then return ns.StopCast(f) end
+        if c and STOPS[event] then
+            local mine = c.castGUID == nil or not Readable(castGUID) or castGUID == c.castGUID
+            if mine then return ns.StopCast(f) end
+            return
+        end
+        ns.Safe("cast", ns.UpdateCast, f)
+        if c and event == "UNIT_SPELLCAST_START" and Readable(castGUID) then c.castGUID = castGUID end
+    end
     for _, e in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
                          "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
                          "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
