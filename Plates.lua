@@ -390,7 +390,41 @@ local function Removed(unit)
     pool[#pool + 1] = f
 end
 
-local function Added(unit)
+-- Enemy player alert (off by default). Driven only by the nameplate events and unit queries: the combat log is not
+-- readable by addons, so there is no "killed by" alert. One alert per player per window, keyed by GUID, or by name
+-- when the GUID is hidden (secret). Old entries are dropped once the table grows.
+local ALERT_WINDOW = 60
+local lastAlert, alertCount = {}, 0
+function ns.EnemyPlayerAlert(unit)
+    local p = P()
+    if not p.enemyAlert then return end
+    if not (UnitIsPlayer and Yes(UnitIsPlayer(unit))) then return end
+    if not (UnitIsEnemy and Yes(UnitIsEnemy("player", unit))) then return end
+    local name = UnitName(unit)
+    local guid = UnitGUID and UnitGUID(unit)
+    local key = (Readable(guid) and guid) or (Readable(name) and name) or nil
+    if not key then return end
+    local now = GetTime()
+    if lastAlert[key] and now - lastAlert[key] < ALERT_WINDOW then return end
+    if alertCount > 200 then
+        local keep, n = {}, 0
+        for k, t in pairs(lastAlert) do if now - t < ALERT_WINDOW then keep[k] = t; n = n + 1 end end
+        lastAlert, alertCount = keep, n
+    end
+    lastAlert[key] = now; alertCount = alertCount + 1
+    if p.enemyAlertSound ~= false and SOUNDKIT and SOUNDKIT.RAID_WARNING and PlaySound then
+        pcall(PlaySound, SOUNDKIT.RAID_WARNING)
+    end
+    if p.enemyAlertText ~= false then
+        local who = Readable(name) and name or "An enemy player"
+        local text = who .. " is nearby"
+        if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage(text, C.accent[1], C.accent[2], C.accent[3])
+        else ns.Print(text) end
+    end
+end
+
+local function Added(unit, quiet)
+    if not quiet then ns.Safe("alert", ns.EnemyPlayerAlert, unit) end   -- quiet at /reload: plates already on screen
     local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
     if not nameplate or Forbidden(nameplate) then return end
     if plates[unit] then Removed(unit) end          -- the token came back without a REMOVED
@@ -449,6 +483,6 @@ ns.Module("plates", function()
     -- plates already on screen (a /reload)
     for _, np in ipairs(C_NamePlate.GetNamePlates() or {}) do
         local unit = np.namePlateUnitToken or (np.UnitFrame and np.UnitFrame.unit)
-        if unit and not ns.IsSecret(unit) then ns.Safe("added", Added, unit) end
+        if unit and not ns.IsSecret(unit) then ns.Safe("added", Added, unit, true) end
     end
 end)

@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Enemy player alert** (off by default, in Threat and alerts): a short sound and/or a message on screen when an enemy player's nameplate appears, once per player per minute.
+
 ## Free Nameplates 0.4.0
 
 - **Game plates restored**: a plate kept when it was added is restored properly, and the threat colour is only reapplied when it changes.
