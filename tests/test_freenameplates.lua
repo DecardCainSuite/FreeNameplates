@@ -120,6 +120,15 @@ do
     eq("0.3.1 re-add gives one plate", f4 ~= nil, true)
     FIRE("NAME_PLATE_UNIT_REMOVED", "nameplate1")
     eq("0.3.1 released", ns.PlateFor("nameplate1"), nil)
+    -- 0.3.4: the game's plate comes back even when the nameplate has lost its UnitFrame before REMOVED
+    NP.UnitFrame._alpha = 1
+    FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    eq("0.3.4 game plate hidden", NP.UnitFrame._alpha, 0)
+    local savedUF = NP.UnitFrame
+    NP.UnitFrame = nil
+    FIRE("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    NP.UnitFrame = savedUF
+    eq("0.3.4 game plate back after UnitFrame cleared", savedUF._alpha, 1)
     -- a forbidden button is dropped, not styled
     local fb = CreateFrame("Frame"); fb.IsForbidden = function() return true end
     fb.SetSize = function() error("forbidden") end

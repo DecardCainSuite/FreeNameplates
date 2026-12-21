@@ -280,7 +280,12 @@ local function PaintColour(f)
             r, g, b = c[1], c[2], c[3]
         end
     end
-    f.health:SetStatusBarColor(r, g, b)
+    -- only the setter's own colour is kept on the bar (nothing else paints it): skip the call when unchanged
+    local h = f.health
+    if h.paintR ~= r or h.paintG ~= g or h.paintB ~= b then
+        h.paintR, h.paintG, h.paintB = r, g, b
+        h:SetStatusBarColor(r, g, b)
+    end
 end
 
 local ELITE = { elite = true, rareelite = true, worldboss = true }
@@ -355,8 +360,8 @@ local function HideGame(nameplate)
         end)
     end
 end
-local function ShowGame(nameplate)
-    local uf = nameplate.UnitFrame
+-- takes the game's frame itself (kept on our plate at Added): reading nameplate.UnitFrame at REMOVED can find it already cleared
+local function ShowGame(uf)
     if uf and not (uf.IsForbidden and uf:IsForbidden()) then uf:SetAlpha(1) end
 end
 
@@ -375,8 +380,9 @@ local function Removed(unit)
     local f = plates[unit]
     if not f then return end
     plates[unit] = nil
-    if f.nameplate then byNameplate[f.nameplate] = nil; ShowGame(f.nameplate) end
-    f.unit, f.nameplate = nil, nil
+    if f.nameplate then byNameplate[f.nameplate] = nil end
+    ShowGame(f.gameFrame)
+    f.unit, f.nameplate, f.gameFrame = nil, nil, nil
     if Forbidden(f) then return end            -- locked by the game: not reused
     f:Hide(); f:SetParent(UIParent)
     if ns.StopCast then ns.Safe("stop cast", ns.StopCast, f) end
@@ -399,6 +405,7 @@ local function Added(unit)
     -- above the game's plate, in its strata (a BACKGROUND plate could end up behind it)
     f:SetFrameStrata(nameplate:GetFrameStrata())
     local uf = nameplate.UnitFrame
+    f.gameFrame = uf                          -- kept, so REMOVED can show the same frame again
     local base = (uf and not Forbidden(uf) and uf:GetFrameLevel()) or nameplate:GetFrameLevel()
     f:SetFrameLevel(base + 5)
     f:ClearAllPoints(); f:SetPoint("CENTER", nameplate, "CENTER", 0, 0)
