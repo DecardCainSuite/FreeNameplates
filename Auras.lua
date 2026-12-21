@@ -47,6 +47,9 @@ local function StyleButton(button, size, showDuration)
         icon:SetPoint("TOPLEFT", 1, -1); icon:SetPoint("BOTTOMRIGHT", -1, 1)
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         button.fnpIcon = icon
+        -- an aura icon must not take the mouse, or it swallows clicks meant for the plate's target.
+        -- Set once, at creation (later writes can be denied under aura secrecy), guarded.
+        pcall(button.EnableMouse, button, false)
         local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
         cd:SetAllPoints(icon)
         if cd.SetDrawEdge then cd:SetDrawEdge(false) end
@@ -87,6 +90,7 @@ local function Container(f)
     local ok, ct = pcall(CreateFrame, "AuraContainer", nil, f.debuffs, "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
     if not ok or not ct then return nil end
     ct:SetAllPoints(f.debuffs)
+    pcall(ct.EnableMouse, ct, false)   -- the row never takes clicks (see StyleButton)
     ct.fnpButtons = {}
     ct:Hide()
     f.debuffCt = ct

@@ -12,7 +12,7 @@ ns.DEFAULTS = {
     castBar = true,
     castHeight = 10,
     threatColours = true,      -- in a group: colour by threat (green safe, orange losing, red aggro; the reverse for tanks)
-    role = "AUTO",             -- AUTO (from your spec / stance), TANK, DPS
+    role = "AUTO",             -- AUTO (from your group role, UnitGroupRolesAssigned), TANK, DPS
     executeAt = 20,            -- health % under which the bar turns yellow (0 = off; only when the game gives the value)
     executeColour = { 1, 0.85, 0.2 },
     importantMobs = "",       -- names, comma separated: these mobs get their own colour

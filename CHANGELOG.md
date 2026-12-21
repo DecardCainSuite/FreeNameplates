@@ -1,6 +1,9 @@
 ## Unreleased
 
 - **Enemy player alert** (off by default, in Threat and alerts): a short sound and/or a message on screen when an enemy player's nameplate appears, once per player per minute.
+- **Aura icons no longer take the mouse**: a debuff icon on a plate no longer swallows the click meant for its target.
+- **Target look settles a frame later**: the target size and border are checked once more on the next frame after a target change.
+- **Defaults comment**: the threat role default is described as the group role (it never came from the spec).
 
 ## Free Nameplates 0.4.0
 
