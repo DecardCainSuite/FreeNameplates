@@ -465,7 +465,11 @@ ns.Module("plates", function()
     ns.On("UNIT_FLAGS", ForUnit(PaintColour))
     ns.On("UNIT_THREAT_LIST_UPDATE", ForUnit(PaintColour))
     ns.On("UNIT_THREAT_SITUATION_UPDATE", function() ns.ForEachPlate(PaintColour) end)
-    ns.On("PLAYER_TARGET_CHANGED", function() ns.ForEachPlate(PaintTarget) end)
+    -- the game can settle its target state a frame after the event: a second pass on the next frame
+    ns.On("PLAYER_TARGET_CHANGED", function()
+        ns.ForEachPlate(PaintTarget)
+        if C_Timer and C_Timer.After then C_Timer.After(0, function() ns.ForEachPlate(PaintTarget) end) end
+    end)
     ns.On("RAID_TARGET_UPDATE", function() ns.ForEachPlate(PaintText) end)
     ns.On("PLAYER_REGEN_ENABLED", function() ns.ForEachPlate(PaintColour) end)
     -- mouseover: the event says when a new unit is under the mouse; a light check notices when it leaves
