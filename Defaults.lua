@@ -18,6 +18,9 @@ ns.DEFAULTS = {
     importantMobs = "",       -- names, comma separated: these mobs get their own colour
     importantColour = { 0.7, 0.35, 1 },
     friendlyPlayers = false,   -- our plates on friendly players too (the game's name-only plates otherwise)
+    enemyAlert = false,        -- alert when an enemy player's plate appears (once per player per minute)
+    enemyAlertSound = true,    -- with the alert: a short sound
+    enemyAlertText = true,     -- with the alert: a short message on screen
 
     -- 0.3: look
     texture = "flat",          -- LibFreeMedia texture key
