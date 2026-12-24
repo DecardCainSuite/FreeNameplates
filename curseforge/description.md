@@ -10,11 +10,13 @@
 
 ## Gallery (title — description)
 
-1. `images/fnp_1.png` — **Free Nameplates** — Nameplates you can read at a glance, in the Free suite's look.
-2. `images/fnp_2.png` — **Threat at a glance** — In a group the bars tell you who the mob is after, whether you tank or not.
-3. `images/fnp_3.png` — **See the cast, stop the cast** — Spell icon and name under the bar; grey when it cannot be interrupted.
+1. `images/fnp_1.png` — **Free Nameplates** — Nameplates you can read at a glance.
+2. `images/fnp_2.png` — **Threat at a glance** — In a group, the bars tell you who the mob is after.
+3. `images/fnp_3.png` — **See the cast, stop the cast** — The spell and the time left, right under the health bar.
+4. `images/fnp_4.png` — **See every change at once** — Four sample plates in the options, drawn like the ones in the world.
+5. `images/fnp_5.png` — **Your debuffs on the plate** — Yours only, or everyone's, above the name or under the bars.
 
-The slides have dashed frames waiting for screenshots: see `curseforge/shots/README.md`, then run `python3 curseforge/build_gallery.py` from the repo root.
+The pictures are drawn outside the game by running the addon's own code, with the game's icons and made-up characters: see `curseforge/shots/README.md`.
 
 ---
 
