@@ -9,7 +9,7 @@ ns.PRESETS = {
         label = "Free UI",
         values = {
             width = 150, height = 14, targetScale = 1.1, otherAlpha = 0.8,
-            texture = "flat", font = "PTSANS", outline = "OUTLINE", borderSize = 1, bgAlpha = 0.9,
+            texture = "flat", font = "ARIALN", outline = "OUTLINE", borderSize = 1, bgAlpha = 0.9,
             name = true, nameSize = 11, namePos = "ABOVE", nameMax = 22, nameClass = true,
             healthFormat = "PERCENT", healthSize = 10, healthPos = "RIGHT",
             level = true, levelSize = 10, levelPos = "NAME", elite = true,

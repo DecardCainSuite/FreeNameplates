@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Free UI look**: the preset uses Arial Narrow, a font of the game, instead of one shipped with Free Unit Frames. Saved settings keep their font.
 - **Enemy player alert** (off by default, in Threat and alerts): a short sound and/or a message on screen when an enemy player's nameplate appears, once per player per minute.
 - **Aura icons no longer take the mouse**: a debuff icon on a plate no longer swallows the click meant for its target.
 - **Target look settles a frame later**: the target size and border are checked once more on the next frame after a target change.
