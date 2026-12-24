@@ -45,7 +45,7 @@ function ns.BuildCast(f)
                 local t = ns.CastTimer(self.startMS, self.endMS, now, self.channel)
                 if t ~= self.lastT then self.lastT = t; self.timer:SetText(t) end
             end
-        else self:Hide() end
+        else ns.StopCast(f) end
     end)
     c:SetMinMaxValues(0, 1)
     c:Hide()
@@ -58,6 +58,15 @@ function ns.CastTimer(startMS, endMS, now)
     local left = endMS / 1000 - now
     if left < 0 then left = 0 end
     return string.format("%.1f", left)
+end
+
+-- 0.5.1: the raid icon left of the bar makes room for the spell icon while a cast shows
+function ns.PlaceRaid(f)
+    local p, c = ns.P(), f.cast
+    if not f.raid or p.raidPos == "TOP" or p.raidPos == "RIGHT" then return end
+    local x = -4 - (tonumber(p.borderSize) or 1)
+    if c and c:IsShown() and p.castIcon ~= false then x = x - 3 - (c.iconSize or 0) end
+    f.raid:ClearAllPoints(); f.raid:SetPoint("RIGHT", f, "LEFT", x, 0)
 end
 
 -- look of the cast bar (shared with the preview)
@@ -79,8 +88,12 @@ function ns.StyleCast(f)
     c.text:SetShown(p.castName ~= false)
     c.timer:SetShown(p.castTimer ~= false)
     c.text:SetPoint("RIGHT", c, "RIGHT", p.castTimer ~= false and -28 or -2, 0)
+    -- 0.5.1: the icon's points give its height only: without a width it has no surface. A square, as high as both bars
+    c.iconSize = (tonumber(p.height) or 12) + gap + bs + (tonumber(p.castHeight) or 10)
+    c.icon:SetWidth(c.iconSize)
     c.icon:SetShown(p.castIcon ~= false)
     c.showTimer = p.castTimer ~= false
+    ns.PlaceRaid(f)
 end
 
 local function CastColour(locked)
@@ -90,7 +103,7 @@ local function CastColour(locked)
 end
 ns.CastColour = CastColour
 
-function ns.StopCast(f) if f.cast then f.cast.startMS = nil; f.cast.tEnd = nil; f.cast.castGUID = nil; f.cast.lastT = nil; f.cast.timer:SetText(""); f.cast:Hide() end end
+function ns.StopCast(f) if f.cast then f.cast.startMS = nil; f.cast.tEnd = nil; f.cast.castGUID = nil; f.cast.lastT = nil; f.cast.timer:SetText(""); f.cast:Hide(); ns.PlaceRaid(f) end end
 
 function ns.UpdateCast(f)
     local c = f.cast
@@ -116,14 +129,14 @@ function ns.UpdateCast(f)
             -- the time left can be shown only when the end time is readable
             c.tEnd = Readable(endMS) and endMS or nil
             if not c.tEnd then c.timer:SetText("") end
-            c:Show()
+            c:Show(); ns.PlaceRaid(f)
             return
         end
     end
     if Readable(startMS) and Readable(endMS) then
         c.startMS, c.endMS, c.channel, c.tEnd = startMS, endMS, channel, nil
         c:SetValue(ns.CastProgress(startMS, endMS, GetTime(), channel) or 0)
-        c:Show()
+        c:Show(); ns.PlaceRaid(f)
     else
         ns.StopCast(f)
     end

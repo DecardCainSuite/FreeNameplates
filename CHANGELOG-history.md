@@ -2,6 +2,11 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Nameplates 0.5.1
+
+- **Spell icon on the cast bar**: it had no width and did not show. It is now a square left of the plate, as high as the health and cast bars together (Cast bar › Spell icon turns it off).
+- **Raid icon**: when it sits left of the bar, it moves aside for the spell icon while a cast shows.
+
 ## Free Nameplates 0.5.0
 
 - **Free UI look**: the preset uses Arial Narrow, a font of the game, instead of one shipped with Free Unit Frames. Saved settings keep their font.
