@@ -157,3 +157,27 @@ do
     eq("raid icon on top is left alone", x, nil)
     io.write(string.format("0.5.1: %d passed, %d failed\n", pass, fail))
 end
+
+-- 0.5.2: a secret marker is shown, handed as it is to the game's function; no marker or option off hides the icon
+do
+    pass, fail = 0, 0
+    local p, given = ns.P(), nil
+    local index, setter = GetRaidTargetIndex, SetRaidTargetIconTexture
+    local marker = SECRET
+    p.raidIcon = true
+    GetRaidTargetIndex = function() return marker end
+    SetRaidTargetIconTexture = function(_, i) given = i end
+    FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local f = ns.PlateFor("nameplate1")
+    eq("secret marker shown", f.raid:IsShown(), true); eq("marker handed over", given, SECRET)
+    marker = nil; FIRE("RAID_TARGET_UPDATE")
+    eq("marker removed", f.raid:IsShown(), false)
+    marker = SECRET; FIRE("RAID_TARGET_UPDATE")
+    eq("marker set on a shown plate", f.raid:IsShown(), true)
+    p.raidIcon = false; FIRE("RAID_TARGET_UPDATE")
+    eq("option off", f.raid:IsShown(), false)
+    p.raidIcon = true
+    FIRE("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    GetRaidTargetIndex, SetRaidTargetIconTexture = index, setter
+    io.write(string.format("0.5.2: %d passed, %d failed\n", pass, fail))
+end
