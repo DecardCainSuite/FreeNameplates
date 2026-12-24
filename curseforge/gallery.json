@@ -1,0 +1,27 @@
+[
+ {
+  "file": "images/fnp_1.png",
+  "title": "Free Nameplates",
+  "text": "Nameplates you can read at a glance."
+ },
+ {
+  "file": "images/fnp_2.png",
+  "title": "Threat at a glance",
+  "text": "In a group, the bars tell you who the mob is after."
+ },
+ {
+  "file": "images/fnp_3.png",
+  "title": "See the cast, stop the cast",
+  "text": "The spell and the time left, right under the health bar."
+ },
+ {
+  "file": "images/fnp_4.png",
+  "title": "See every change at once",
+  "text": "Four sample plates in the options, drawn like the ones in the world."
+ },
+ {
+  "file": "images/fnp_5.png",
+  "title": "Your debuffs on the plate",
+  "text": "Yours only, or everyone's, above the name or under the bars."
+ }
+]
