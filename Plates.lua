@@ -317,8 +317,13 @@ local function PaintText(f)
             f.level:SetText((lvl > 0 and lvl or "??") .. plus); f.level:SetTextColor(c.r, c.g, c.b)
         else f.level:SetText("") end
     else f.level:SetText("") end
-    local idx = GetRaidTargetIndex(u)
-    if p.raidIcon ~= false and Readable(idx) and idx and SetRaidTargetIconTexture then SetRaidTargetIconTexture(f.raid, idx); f.raid:Show() else f.raid:Hide() end
+end
+
+-- 0.5.2: the game always gives an addon the marker as a secret number: it cannot be read or compared, but it can be
+-- tested for "no marker" (a plain truth test, as oUF and the game's target frame do) and handed to the texture
+local function PaintRaid(f)
+    local idx = P().raidIcon ~= false and GetRaidTargetIndex(f.unit)
+    if idx then SetRaidTargetIconTexture(f.raid, idx); f.raid:Show() else f.raid:Hide() end
 end
 
 -- target look (also used by the preview with isTarget / hasTarget given)
@@ -343,6 +348,7 @@ end
 local function Paint(f)
     if f.fake then if ns.PaintFake then ns.PaintFake(f) end return end
     PaintHealth(f); PaintColour(f); PaintText(f); PaintTarget(f); PaintMouseover(f)
+    ns.Safe("raid icon", PaintRaid, f)
     if ns.UpdateCast then ns.UpdateCast(f) end
     if ns.UpdateAuras then ns.UpdateAuras(f) end
 end
@@ -470,7 +476,7 @@ ns.Module("plates", function()
         ns.ForEachPlate(PaintTarget)
         if C_Timer and C_Timer.After then C_Timer.After(0, function() ns.ForEachPlate(PaintTarget) end) end
     end)
-    ns.On("RAID_TARGET_UPDATE", function() ns.ForEachPlate(PaintText) end)
+    ns.On("RAID_TARGET_UPDATE", function() ns.ForEachPlate(function(f) ns.Safe("raid icon", PaintRaid, f) end) end)
     ns.On("PLAYER_REGEN_ENABLED", function() ns.ForEachPlate(PaintColour) end)
     -- mouseover: the event says when a new unit is under the mouse; a light check notices when it leaves
     ns.On("UPDATE_MOUSEOVER_UNIT", function() ns.ForEachPlate(PaintMouseover) end)

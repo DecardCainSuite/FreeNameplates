@@ -1,3 +1,7 @@
+## Free Nameplates 0.5.2
+
+- **Raid icon**: the raid marker (star, skull...) of a unit now shows on its nameplate. The game hides the marker's number from addons, and the plate took that for "no marker".
+
 ## Free Nameplates 0.5.1
 
 - **Spell icon on the cast bar**: it had no width and did not show. It is now a square left of the plate, as high as the health and cast bars together (Cast bar › Spell icon turns it off).
