@@ -134,3 +134,26 @@ do
     fb.SetSize = function() error("forbidden") end
     io.write(string.format("0.3.1: %d passed, %d failed\n", pass, fail))
 end
+
+-- 0.5.1: the spell icon is a square as high as both bars, and the raid icon makes room for it during a cast
+do
+    pass, fail = 0, 0
+    local p = ns.P()
+    p.height, p.castHeight, p.castGap, p.borderSize, p.castIcon, p.raidPos = 12, 10, 3, 1, true, "LEFT"
+    local f = CreateFrame("Frame"); f.raid = f:CreateTexture()
+    ns.BuildCast(f)
+    local w, x
+    f.cast.icon.SetWidth = function(_, v) w = v end
+    f.raid.SetPoint = function(_, _, _, _, v) x = v end
+    f.cast:Hide(); ns.StyleCast(f)
+    eq("icon width", w, 26); eq("raid icon, no cast", x, -5)
+    f.cast:Show(); ns.PlaceRaid(f)
+    eq("raid icon, cast", x, -34)
+    p.castIcon = false; ns.PlaceRaid(f)
+    eq("raid icon, cast without icon", x, -5)
+    p.castIcon = true; ns.StopCast(f)
+    eq("raid icon, cast over", x, -5)
+    x = nil; p.raidPos = "TOP"; ns.PlaceRaid(f)
+    eq("raid icon on top is left alone", x, nil)
+    io.write(string.format("0.5.1: %d passed, %d failed\n", pass, fail))
+end

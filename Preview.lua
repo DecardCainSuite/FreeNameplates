@@ -83,6 +83,7 @@ function ns.PaintFake(f)
             c.icon:SetTexture(s.cast.icon)
             c:Show()
         else c:Hide() end
+        ns.PlaceRaid(f)
     end
     ns.AuraSamples(f, (p.debuffs ~= false) and math.min(s.debuffs, math.floor(tonumber(p.debuffMax) or 5)) or 0)
 end
@@ -117,7 +118,8 @@ function ns.BuildPreview(kit, parent, height)
             f:ClearAllPoints()
             -- the plate's scale (target) multiplies its offsets: divide to keep it centred in its slot
             local sc = f:GetScale() or 1
-            f:SetPoint("CENTER", world, "TOPLEFT", (w * (i - 0.5) / #panel.plates) / sc, -(h * 0.52) / sc)
+            -- 0.5.1: 50 more on the left, for the first plate's spell and raid icons
+            f:SetPoint("CENTER", world, "TOPLEFT", (50 + (w - 50) * (i - 0.5) / #panel.plates) / sc, -(h * 0.52) / sc)
         end
     end
     function panel:Refresh()
