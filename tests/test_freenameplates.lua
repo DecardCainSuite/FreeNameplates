@@ -98,7 +98,7 @@ do
     L:ApplyLayout({}, {})
     eq("freeui: profile", ns.profiles and ns.profiles:Current(), "Free UI")
     eq("freeui: width", ns.P().width, 150)
-    eq("freeui: font", ns.P().font, "PTSANS")
+    eq("freeui: font", ns.P().font, "ARIALN")
     io.write(string.format("freeui: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end
 
