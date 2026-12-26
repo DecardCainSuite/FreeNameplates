@@ -74,6 +74,43 @@ local function StyleButton(button, size, showDuration)
     if cdText and LFM then LFM:SetFont(cdText, P().font or "ARIALN", fs, "OUTLINE") end
 end
 
+-- The game denies addons any access to its aura buttons while auras are secret (combat, battlegrounds...), except
+-- inside initializeFrame, where every new button is styled; IsForbidden does not tell. So a button is styled again only
+-- when a setting it shows has changed, and when the game refuses, its container waits here for the restriction to end.
+local owed, owedWait = {}, false
+
+local function ButtonLook(ct) return ct.fnpSize .. "|" .. tostring(ct.fnpDuration) .. "|" .. tostring(P().font) end
+
+-- styles one button; false when the game refuses the access (any other error is logged)
+local function TryStyle(ct, button)
+    local ok, err = pcall(StyleButton, button, ct.fnpSize, ct.fnpDuration)
+    if not ok and tostring(err):find("forbidden object", 1, true) then return false end
+    if not ok then ns.LogError("aura button", err) end
+    ct.fnpButtons[button] = ButtonLook(ct)   -- also after a logged error: the same call would only fail again
+    return true
+end
+
+local function RestyleButtons(ct)
+    owed[ct] = nil
+    local look = ButtonLook(ct)
+    for button, has in pairs(ct.fnpButtons) do
+        if button.IsForbidden and button:IsForbidden() then ct.fnpButtons[button] = nil
+        elseif has ~= look and not TryStyle(ct, button) then owed[ct] = true; return end
+    end
+end
+
+local function RetryOwed()
+    if owedWait or not next(owed) then return end
+    owedWait = true
+    -- a moment later: the restriction event can come just before the change
+    C_Timer.After(0.2, function()
+        owedWait = false
+        local list = {}
+        for ct in pairs(owed) do list[#list + 1] = ct end
+        for _, ct in ipairs(list) do ns.Safe("aura button", RestyleButtons, ct) end
+    end)
+end
+
 -- holder of the row: real container (world plates) or sample icons (preview)
 function ns.BuildAuras(f)
     local h = CreateFrame("Frame", nil, f)
@@ -162,19 +199,14 @@ function ns.StyleAuras(f)
         local ok = pcall(ct.AddAuraGroup, ct, GROUP, filter, {
             initializeFrame = function(button)
                 if button.IsForbidden and button:IsForbidden() then return end
-                ct.fnpButtons[button] = true
-                ns.Safe("aura button", StyleButton, button, ct.fnpSize, ct.fnpDuration)
+                ct.fnpButtons[button] = "new"
+                TryStyle(ct, button)
             end,
             maxFrameCount = max, sortMethod = sortM, sortDirection = sortD, layout = layout,
         })
         ct.fnpKnown = ok
     end
-    -- 0.3.1: the game may lock (forbid) its own buttons after a while: those are left alone (SetSize on one is an
-    -- error, and in 0.3.0 that error stopped the whole plate)
-    for button in pairs(ct.fnpButtons) do
-        if button.IsForbidden and button:IsForbidden() then ct.fnpButtons[button] = nil
-        else ns.Safe("aura button", StyleButton, button, size, ct.fnpDuration) end
-    end
+    RestyleButtons(ct)
 end
 
 function ns.UpdateAuras(f)
@@ -193,3 +225,7 @@ function ns.StopAuras(f)
     local ct = f.debuffCt
     if ct then pcall(ct.SetUnit, ct, ""); ct:Hide() end
 end
+
+ns.Module("auras", function()
+    for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "ADDON_RESTRICTION_STATE_CHANGED" }) do ns.On(e, RetryOwed) end
+end)

@@ -1,3 +1,7 @@
+## Free Nameplates 0.5.4
+
+- **Debuff icons in combat**: the addon no longer tries to resize icons the game has locked, which raised thousands of hidden errors. An icon is only restyled when one of its settings changes; a change made while the game locks them is applied when it unlocks them.
+
 ## Free Nameplates 0.5.3
 
 - **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
