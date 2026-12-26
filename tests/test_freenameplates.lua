@@ -181,3 +181,53 @@ do
     GetRaidTargetIndex, SetRaidTargetIconTexture = index, setter
     io.write(string.format("0.5.2: %d passed, %d failed\n", pass, fail))
 end
+
+-- 0.5.4: aura buttons are locked while auras are secret, except inside initializeFrame, and IsForbidden says false
+do
+    pass, fail = 0, 0
+    eq("0.5.4 containers on", ns.USE_AURA_CONTAINERS, true)
+    local locked, inside, denied, button = false, false, 0, nil
+    local realCreate = CreateFrame
+    CreateFrame = function(kind, name, parent, ...)
+        local f = realCreate(kind, name, parent, ...)
+        if kind == "AuraContainer" then
+            f.AddAuraGroup = function(self, key, filter, opts)
+                button = realCreate("Button", nil, self)
+                button.IsForbidden = function() return false end
+                button.SetSize = function(b, w)
+                    if locked and not inside then
+                        denied = denied + 1
+                        error("calling 'SetSize' on bad self (Attempt to access forbidden object from code tainted by an AddOn)")
+                    end
+                    b._w, b._sets = w, (b._sets or 0) + 1
+                end
+                inside = true; opts.initializeFrame(button); inside = false
+            end
+        end
+        return f
+    end
+    FreeNameplatesDB.errors = {}
+    locked = true
+    local f = ns.CreatePlate and ns.CreatePlate() or nil
+    if not f then
+        f = realCreate("Frame"); ns.BuildAuras(f)
+    end
+    ns.P().debuffSize = 18
+    ns.StyleAuras(f)
+    eq("0.5.4 new button styled while locked", button and button._w, 18)
+    for _ = 1, 20 do ns.StyleAuras(f) end
+    eq("0.5.4 same settings: button left alone", denied, 0)
+    eq("0.5.4 styled once", button and button._sets, 1)
+    ns.P().debuffSize = 24
+    ns.StyleAuras(f)
+    eq("0.5.4 refused change", button and button._w, 18)
+    TIMERS = {}
+    locked = false
+    FIRE("PLAYER_REGEN_ENABLED")
+    for _, fn in ipairs(TIMERS) do fn() end
+    eq("0.5.4 change applied once unlocked", button and button._w, 24)
+    eq("0.5.4 nothing logged", #FreeNameplatesDB.errors, 0)
+    for _, e in ipairs(FreeNameplatesDB.errors) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+    CreateFrame = realCreate
+    io.write(string.format("0.5.4: %d passed, %d failed\n", pass, fail))
+end
