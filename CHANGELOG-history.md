@@ -2,6 +2,10 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Nameplates 0.5.3
+
+- **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
+
 ## Free Nameplates 0.5.2
 
 - **Raid icon**: the raid marker (star, skull...) of a unit now shows on its nameplate. The game hides the marker's number from addons, and the plate took that for "no marker".
