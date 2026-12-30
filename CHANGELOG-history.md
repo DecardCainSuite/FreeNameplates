@@ -2,6 +2,11 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Nameplates 0.5.5
+
+- **Free UI layout**: keeps the font you already use.
+- **Drop-down lists in Free Hub**: clicking a line of an open list works again.
+
 ## Free Nameplates 0.5.4
 
 - **Debuff icons in combat**: the addon no longer tries to resize icons the game has locked, which raised thousands of hidden errors. An icon is only restyled when one of its settings changes; a change made while the game locks them is applied when it unlocks them.
