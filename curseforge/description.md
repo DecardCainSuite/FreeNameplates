@@ -24,16 +24,70 @@ The pictures are drawn outside the game by running the addon's own code, with th
 
 # Free Nameplates
 
-Nameplates you can read at a glance, in the Free suite's look.
+![Nameplates with a target casting Fireball](https://raw.githubusercontent.com/DecardCainSuite/FreeNameplates/main/curseforge/page/plates.webp)
 
-- Health in class colour (players) or reaction colour (NPCs, grey when tapped by others), name, level by difficulty, health percent, raid icon.
-- **Cast bar** with icon, spell name and time left; grey when it cannot be interrupted, gone the moment the cast ends or is interrupted.
-- **Your target**: orange border, a bit bigger; other plates fade a little.
-- **Your debuffs** on the plates, above the name or under the bars, with their time left.
-- **Threat colours** in a group, for damage dealers and healers as well as for tanks.
-- **Enemy player alert** (off by default): a sound, a message on screen or both when an enemy player's nameplate appears.
-- Friendly players keep the game's name-only plates unless you want ours.
+Flat nameplates you can read in the middle of a pack. Your target has an orange border and is a bit bigger, and the others fade slightly behind it.
 
-Size, target scale, opacity and each element are yours to set. The game's own nameplate settings (distance, overlap) are in Free Hub's setup wizard.
+## Casts
 
-Part of the **Free suite**: options open in Free Hub when it is installed.
+Spell, icon and time left, right under the health bar. Grey means you can't interrupt it, so you don't waste your kick.
+
+![Three cast bars, one of them grey](https://raw.githubusercontent.com/DecardCainSuite/FreeNameplates/main/curseforge/page/cast.webp)
+
+## Threat
+
+In a group, the colour tells you who the mob is after. As damage or healer, red means it's coming for you:
+
+![Threat colours for damage dealers](https://raw.githubusercontent.com/DecardCainSuite/FreeNameplates/main/curseforge/page/threat-dps.webp)
+
+As a tank it's the other way round. Green is yours, red got away:
+
+![Threat colours for tanks](https://raw.githubusercontent.com/DecardCainSuite/FreeNameplates/main/curseforge/page/threat-tank.webp)
+
+It picks the right set from your group role, or you can choose it yourself.
+
+## Your debuffs
+
+![Debuffs above the plates](https://raw.githubusercontent.com/DecardCainSuite/FreeNameplates/main/curseforge/page/options.webp)
+
+Yours only, or everybody's, above the name or under the bars, with the time left.
+
+## Small things that help
+
+- Health turns yellow under 20%, for your execute. You can change the number.
+- Give a colour of its own to the mobs you list by name.
+- Get an alert when an enemy player shows up nearby. This one is off by default.
+
+Friendly players keep the game's own names. `/fnp` opens the options, with a live preview so you don't have to pull anything.
+
+## What's new
+
+**0.5.6**
+
+- The level has the same colour as in the game
+
+**0.5.2**
+
+- Raid markers show on the plates again
+
+**0.5.1**
+
+- The spell icon shows next to the cast bar
+
+**0.5.0**
+
+- Alert when an enemy player appears
+- Debuff icons no longer get in the way of your clicks
+
+---
+
+Found a bug, or something missing? Tell me in the comments or on [GitHub](https://github.com/DecardCainSuite/FreeNameplates/issues).
+
+Most windows on this page are drawn from the addon's own code, with sample data.
+
+
+## Support my work
+
+I make these addons on my own and they are free. If they are useful to you and you want to help, thank you!
+
+[![Ko-fi](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/kofi.png)](https://ko-fi.com/decardcain)[![PayPal](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/paypal.png)](https://paypal.me/flocautank)
