@@ -2,6 +2,10 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Nameplates 0.5.7
+
+- **New icon**: the whole Free suite has new icons, one object per addon in the same colours, easier to tell apart in the AddOns list and in Free Hub.
+
 ## Free Nameplates 0.5.6
 
 - **Level colour**: the level on a plate now has the same colour as in the game (grey, green, yellow, orange, red). Mobs that should be green were shown in grey.
