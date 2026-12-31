@@ -288,6 +288,29 @@ local function PaintColour(f)
     end
 end
 
+-- 0.5.6: the colour of a level, asked to the game for this very unit, as its own target frame does.
+-- GetQuestDifficultyColor (used before) follows the quest rule: on Forever it turned grey too early.
+-- When the game does not answer: the rule of its own nameplate level (Blizzard_NamePlateLevelFrame, Camelot).
+function ns.LevelColour(unit, level)
+    if level <= 0 then return 1, 0.2, 0.2 end
+    if C_PlayerInfo and C_PlayerInfo.GetContentDifficultyCreatureForPlayer and GetDifficultyColor then
+        local ok, d = pcall(C_PlayerInfo.GetContentDifficultyCreatureForPlayer, unit)
+        if ok and Readable(d) and d then
+            local c = GetDifficultyColor(d)
+            if c then return c.r, c.g, c.b end
+        end
+    end
+    local mine = UnitEffectiveLevel and UnitEffectiveLevel("player") or UnitLevel("player")
+    local range = C_QuestLog and C_QuestLog.GetTrivialRange and C_QuestLog.GetTrivialRange()
+    if QuestDifficultyColors and Readable(mine) and mine and Readable(range) and range then
+        local diff = level - mine
+        local c = QuestDifficultyColors[(diff < -range and "trivial") or (diff <= -3 and "standard")
+            or (diff <= 2 and "difficult") or (diff <= 4 and "verydifficult") or "impossible"]
+        if c then return c.r, c.g, c.b end
+    end
+    return 1, 0.82, 0
+end
+
 local ELITE = { elite = true, rareelite = true, worldboss = true }
 local function PaintText(f)
     local u = f.unit
@@ -308,13 +331,12 @@ local function PaintText(f)
     if p.level ~= false then
         local lvl = UnitLevel(u)
         if Readable(lvl) then
-            local c = (lvl > 0 and GetQuestDifficultyColor and GetQuestDifficultyColor(lvl)) or { r = 1, g = 0.2, b = 0.2 }
             local plus = ""
             if p.elite and UnitClassification then
                 local cl = UnitClassification(u)
                 if Readable(cl) and ELITE[cl] then plus = "+" end
             end
-            f.level:SetText((lvl > 0 and lvl or "??") .. plus); f.level:SetTextColor(c.r, c.g, c.b)
+            f.level:SetText((lvl > 0 and lvl or "??") .. plus); f.level:SetTextColor(ns.LevelColour(u, lvl))
         else f.level:SetText("") end
     else f.level:SetText("") end
 end
@@ -467,6 +489,10 @@ ns.Module("plates", function()
     ns.On("UNIT_MAXHEALTH", ForUnit(PaintHealth))
     ns.On("UNIT_NAME_UPDATE", ForUnit(PaintText))
     ns.On("UNIT_LEVEL", ForUnit(PaintText))
+    -- your own level changes the colour of every level on screen (read a moment later, once the game has it)
+    ns.On("PLAYER_LEVEL_UP", function()
+        if C_Timer and C_Timer.After then C_Timer.After(0.5, function() ns.ForEachPlate(function(f) ns.Safe("paint", PaintText, f) end) end) end
+    end)
     ns.On("UNIT_FACTION", ForUnit(PaintColour))
     ns.On("UNIT_FLAGS", ForUnit(PaintColour))
     ns.On("UNIT_THREAT_LIST_UPDATE", ForUnit(PaintColour))

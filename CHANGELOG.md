@@ -1,3 +1,7 @@
+## Free Nameplates 0.5.6
+
+- **Level colour**: the level on a plate now has the same colour as in the game (grey, green, yellow, orange, red). Mobs that should be green were shown in grey.
+
 ## Free Nameplates 0.5.5
 
 - **Free UI layout**: keeps the font you already use.

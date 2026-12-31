@@ -231,3 +231,43 @@ do
     CreateFrame = realCreate
     io.write(string.format("0.5.4: %d passed, %d failed\n", pass, fail))
 end
+
+-- 0.5.6: the level takes the game's colour for the unit, not the quest colour
+do
+    pass, fail = 0, 0
+    local names = { [0] = "trivial", "standard", "difficult", "verydifficult", "impossible" }
+    QuestDifficultyColors = { trivial = { r = 0.5, g = 0.5, b = 0.5 }, standard = { r = 0.25, g = 0.75, b = 0.25 },
+        difficult = { r = 1, g = 0.82, b = 0 }, verydifficult = { r = 1, g = 0.5, b = 0.25 }, impossible = { r = 1, g = 0.1, b = 0.1 } }
+    GetDifficultyColor = function(d) return QuestDifficultyColors[names[d]] end
+    GetQuestDifficultyColor = function() return QuestDifficultyColors.trivial end
+    local answer
+    C_PlayerInfo = C_PlayerInfo or {}
+    C_PlayerInfo.GetContentDifficultyCreatureForPlayer = function() if answer == "error" then error("no unit") end return answer end
+    local function is(label, level, want)
+        local r, g, b = ns.LevelColour("nameplate1", level)
+        local c = QuestDifficultyColors[want]
+        eq(label, r .. "/" .. g .. "/" .. b, c.r .. "/" .. c.g .. "/" .. c.b)
+    end
+    for d = 0, 4 do answer = d; is("0.5.6 game says " .. names[d], 53, names[d]) end
+    -- on the plate itself
+    answer = 1
+    local lr, lg, lb
+    UnitLevel = function() return 53 end
+    FIRE("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    local f = ns.PlateFor("nameplate1")
+    f.level.SetTextColor = function(_, r, g, b) lr, lg, lb = r, g, b end
+    FIRE("UNIT_LEVEL", "nameplate1")
+    eq("0.5.6 plate text", f.level._text:gsub("%+", ""), "53")
+    eq("0.5.6 plate green", lr .. "/" .. lg .. "/" .. lb, "0.25/0.75/0.25")
+    -- no usable answer: the rule of the game's own nameplate
+    UnitEffectiveLevel = function() return 60 end
+    C_QuestLog = C_QuestLog or {}; C_QuestLog.GetTrivialRange = function() return 8 end
+    for _, a in ipairs({ "error", SECRET }) do
+        answer = a
+        is("0.5.6 fallback 51", 51, "trivial"); is("0.5.6 fallback 53", 53, "standard"); is("0.5.6 fallback 57", 57, "standard")
+        is("0.5.6 fallback 58", 58, "difficult"); is("0.5.6 fallback 63", 63, "verydifficult"); is("0.5.6 fallback 65", 65, "impossible")
+    end
+    eq("0.5.6 skull", (select(2, ns.LevelColour("nameplate1", -1))), 0.2)
+    eq("0.5.6 nothing logged", #FreeNameplatesDB.errors, 0)
+    io.write(string.format("0.5.6: %d passed, %d failed\n", pass, fail))
+end
